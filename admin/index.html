@@ -194,6 +194,8 @@
 
   <script>
     const WORKER = 'https://recital-now.benso87.workers.dev';
+    // Number of performances in the program. Update this for each recital.
+    const MAX_NUMBER = 43;
 
     let secretKey = '';
 
@@ -206,6 +208,7 @@
     const setInput     = document.getElementById('set-input');
     const setBtn       = document.getElementById('set-btn');
     const statusEl     = document.getElementById('status');
+    setInput.max = MAX_NUMBER;
 
     function setStatus(msg, type = '') {
       statusEl.textContent = msg;
@@ -216,8 +219,13 @@
       try {
         const res = await fetch(`${WORKER}/current`);
         const data = await res.json();
-        currentNum.textContent = data.current ?? '?';
-        return data.current;
+        const n = Number(data.current);
+        if (data.current === null || data.current === undefined || isNaN(n)) {
+          currentNum.textContent = '?';
+          return null;
+        }
+        currentNum.textContent = n;
+        return n;
       } catch {
         currentNum.textContent = '?';
         return null;
@@ -259,7 +267,7 @@
           setStatus('Could not read current value', 'error');
           return;
         }
-        const next = Math.max(0, current - 1);
+        const next = current <= 1 ? MAX_NUMBER : current - 1;
         await setPerformance(next);
         currentNum.textContent = next;
         setStatus(`Updated to ${next}`, 'success');
@@ -282,7 +290,7 @@
           setStatus('Could not read current value', 'error');
           return;
         }
-        const next = current + 1;
+        const next = current >= MAX_NUMBER ? 1 : current + 1;
         await setPerformance(next);
         currentNum.textContent = next;
         setStatus(`Updated to ${next}`, 'success');
@@ -299,8 +307,8 @@
 
     setBtn.addEventListener('click', async () => {
       const val = parseInt(setInput.value, 10);
-      if (isNaN(val) || val < 0) {
-        setStatus('Enter a valid number', 'error');
+      if (isNaN(val) || val < 0 || val > MAX_NUMBER) {
+        setStatus(`Enter a number from 0 to ${MAX_NUMBER}`, 'error');
         return;
       }
       setBtn.disabled = true;

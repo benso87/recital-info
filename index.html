@@ -708,7 +708,9 @@
       return parts[parts.length - 1].toLowerCase();
     }
     var la = lastName(a), lb = lastName(b);
-    return la < lb ? -1 : la > lb ? 1 : 0;
+    if (la !== lb) return la < lb ? -1 : 1;
+    var fa = a.toLowerCase(), fb = b.toLowerCase();
+    return fa < fb ? -1 : fa > fb ? 1 : 0;
   });
 
   // ── Color palette ─────────────────────────────────────────────────────────
@@ -1087,13 +1089,14 @@
   // ── Theme toggle ──────────────────────────────────────────────────────────
   var html = document.documentElement;
   var icon = document.getElementById('toggle-icon');
-  var savedTheme = localStorage.getItem('recital-theme');
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem('recital-theme'); } catch(e){}
   if (savedTheme) { html.setAttribute('data-theme', savedTheme); }
 
   function toggleTheme() {
     var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     html.setAttribute('data-theme', next);
-    localStorage.setItem('recital-theme', next);
+    try { localStorage.setItem('recital-theme', next); } catch(e){}
     updateCSSVars();
     renderChips();
     renderDropdown();
