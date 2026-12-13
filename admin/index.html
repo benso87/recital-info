@@ -184,7 +184,7 @@
     <div>
       <label>Jump to performance #</label>
       <div class="set-row">
-        <input type="number" id="set-input" min="0" placeholder="e.g. 12">
+        <input type="number" id="set-input" min="0" placeholder="0 = off">
         <button class="btn-set" id="set-btn">Set</button>
       </div>
     </div>
@@ -195,6 +195,7 @@
   <script>
     const WORKER = 'https://recital-now.benso87.workers.dev';
     // Number of performances in the program. Update this for each recital.
+    // 0 means no performance is live (the marker is hidden).
     const MAX_NUMBER = 43;
 
     let secretKey = '';
@@ -210,6 +211,10 @@
     const statusEl     = document.getElementById('status');
     setInput.max = MAX_NUMBER;
 
+    function showNumber(n) {
+      currentNum.textContent = n === 0 ? 'Off' : n;
+    }
+
     function setStatus(msg, type = '') {
       statusEl.textContent = msg;
       statusEl.className = 'status ' + type;
@@ -224,7 +229,7 @@
           currentNum.textContent = '?';
           return null;
         }
-        currentNum.textContent = n;
+        showNumber(n);
         return n;
       } catch {
         currentNum.textContent = '?';
@@ -267,10 +272,10 @@
           setStatus('Could not read current value', 'error');
           return;
         }
-        const next = current <= 1 ? MAX_NUMBER : current - 1;
+        const next = current <= 0 ? MAX_NUMBER : current - 1;
         await setPerformance(next);
-        currentNum.textContent = next;
-        setStatus(`Updated to ${next}`, 'success');
+        showNumber(next);
+        setStatus(next === 0 ? 'Marker turned off' : `Updated to ${next}`, 'success');
       } catch (err) {
         const msg = err.message === 'Unauthorized'
           ? 'Unauthorized — check your key'
@@ -290,10 +295,10 @@
           setStatus('Could not read current value', 'error');
           return;
         }
-        const next = current >= MAX_NUMBER ? 1 : current + 1;
+        const next = current >= MAX_NUMBER ? 0 : current + 1;
         await setPerformance(next);
-        currentNum.textContent = next;
-        setStatus(`Updated to ${next}`, 'success');
+        showNumber(next);
+        setStatus(next === 0 ? 'Marker turned off' : `Updated to ${next}`, 'success');
       } catch (err) {
         const msg = err.message === 'Unauthorized'
           ? 'Unauthorized — check your key'
@@ -314,8 +319,8 @@
       setBtn.disabled = true;
       try {
         await setPerformance(val);
-        currentNum.textContent = val;
-        setStatus(`Updated to ${val}`, 'success');
+        showNumber(val);
+        setStatus(val === 0 ? 'Marker turned off' : `Updated to ${val}`, 'success');
         setInput.value = '';
       } catch (err) {
         const msg = err.message === 'Unauthorized'
