@@ -87,17 +87,26 @@
 
     .btn-increment,
     .btn-decrement {
-      color: #fff;
-      font-size: 1.8rem;
-      font-weight: 700;
-      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #9a9a9a;
+      color: #000;
       min-height: 64px;
       flex: 1;
       touch-action: manipulation;
     }
 
-    .btn-increment { background: #27ae60; }
-    .btn-decrement { background: #c0392b; }
+    .btn-increment svg,
+    .btn-decrement svg {
+      width: 36px;
+      height: 36px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
 
     .btn-set {
       background: #e67e22;
@@ -216,12 +225,16 @@
 
   <div id="admin-section">
     <div class="step-row">
-      <button class="btn-decrement" id="decrement-btn">−1</button>
+      <button class="btn-decrement" id="decrement-btn" aria-label="Previous performance">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5l7-7 7 7"/></svg>
+      </button>
       <div class="current-display">
         <div class="current-label">Current</div>
         <div class="current-number" id="current-number">—</div>
       </div>
-      <button class="btn-increment" id="increment-btn">+1</button>
+      <button class="btn-increment" id="increment-btn" aria-label="Next performance">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5l7 7 7-7"/></svg>
+      </button>
     </div>
 
     <div class="set-row">
