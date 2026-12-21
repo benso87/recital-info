@@ -85,27 +85,19 @@
       width: 100%;
     }
 
-    .btn-increment {
-      background: #27ae60;
+    .btn-increment,
+    .btn-decrement {
       color: #fff;
-      font-size: 2.5rem;
+      font-size: 1.8rem;
       font-weight: 700;
-      padding: 28px;
-      width: 100%;
       line-height: 1;
-      border-radius: 14px;
+      min-height: 64px;
+      flex: 1;
+      touch-action: manipulation;
     }
 
-    .btn-decrement {
-      background: #c0392b;
-      color: #fff;
-      font-size: 2.5rem;
-      font-weight: 700;
-      padding: 28px;
-      width: 100%;
-      line-height: 1;
-      border-radius: 14px;
-    }
+    .btn-increment { background: #27ae60; }
+    .btn-decrement { background: #c0392b; }
 
     .btn-set {
       background: #e67e22;
@@ -116,23 +108,32 @@
       border-radius: 10px;
     }
 
+    .step-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
     .current-display {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
       text-align: center;
+      min-width: 84px;
     }
 
     .current-label {
-      font-size: 0.85rem;
+      font-size: 0.7rem;
       color: #888;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      margin-bottom: 4px;
     }
 
     .current-number {
-      font-size: 5rem;
+      font-size: 2.4rem;
       font-weight: 700;
       color: #fff;
-      line-height: 1;
+      line-height: 1.1;
     }
 
     .set-row {
@@ -141,13 +142,22 @@
       align-items: center;
     }
 
-    .set-row input {
+    .set-row input[type="number"] {
       flex: 1;
+      min-width: 0;
+      font-size: 1rem;
+      padding: 10px 12px;
+    }
+
+    .set-row .btn-set {
+      font-size: 1rem;
+      padding: 10px 20px;
     }
 
     .status {
       font-size: 0.9rem;
       text-align: center;
+      line-height: 1.4;
       min-height: 1.4em;
       color: #aaa;
     }
@@ -155,10 +165,42 @@
     .status.success { color: #2ecc71; }
     .status.error   { color: #e74c3c; }
 
-    #lock-section,
-    #admin-section { width: 100%; max-width: 360px; }
+    #lock-section { max-width: 360px; }
 
     #admin-section { display: none; }
+
+    /* Unlocked: controls stay on top, the public site fills the rest */
+    body.unlocked {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      padding: 0;
+      justify-content: flex-start;
+    }
+
+    body.unlocked h1,
+    body.unlocked #lock-section { display: none; }
+
+    body.unlocked #admin-section {
+      display: flex;
+      flex-shrink: 0;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 680px;
+      padding: 10px 12px 6px;
+    }
+
+    #site-frame { display: none; }
+
+    body.unlocked #site-frame {
+      display: block;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border: none;
+      border-top: 1px solid #3a3a3a;
+    }
   </style>
 </head>
 <body>
@@ -172,25 +214,25 @@
     <button class="btn-primary" id="unlock-btn">Unlock</button>
   </div>
 
-  <div id="admin-section" class="card">
-    <div class="current-display">
-      <div class="current-label">Current Performance</div>
-      <div class="current-number" id="current-number">—</div>
+  <div id="admin-section">
+    <div class="step-row">
+      <button class="btn-decrement" id="decrement-btn">−1</button>
+      <div class="current-display">
+        <div class="current-label">Current</div>
+        <div class="current-number" id="current-number">—</div>
+      </div>
+      <button class="btn-increment" id="increment-btn">+1</button>
     </div>
 
-    <button class="btn-increment" id="increment-btn">+1</button>
-    <button class="btn-decrement" id="decrement-btn">−1</button>
-
-    <div>
-      <label>Jump to performance #</label>
-      <div class="set-row">
-        <input type="number" id="set-input" min="0" placeholder="0 = off">
-        <button class="btn-set" id="set-btn">Set</button>
-      </div>
+    <div class="set-row">
+      <input type="number" id="set-input" min="0" placeholder="Jump to # (0 = off)" aria-label="Jump to performance number">
+      <button class="btn-set" id="set-btn">Set</button>
     </div>
 
     <div class="status" id="status"></div>
   </div>
+
+  <iframe id="site-frame" title="Recital program"></iframe>
 
   <script>
     const WORKER = 'https://recital-now.benso87.workers.dev';
@@ -200,8 +242,7 @@
 
     let secretKey = '';
 
-    const lockSection  = document.getElementById('lock-section');
-    const adminSection = document.getElementById('admin-section');
+    const siteFrame    = document.getElementById('site-frame');
     const keyInput     = document.getElementById('key-input');
     const unlockBtn    = document.getElementById('unlock-btn');
     const currentNum   = document.getElementById('current-number');
@@ -213,6 +254,9 @@
 
     function showNumber(n) {
       currentNum.textContent = n === 0 ? 'Off' : n;
+      // Move the marker in the pane now instead of waiting for its next poll.
+      const site = siteFrame.contentWindow;
+      if (site && typeof site.setLiveMarker === 'function') site.setLiveMarker(n);
     }
 
     function setStatus(msg, type = '') {
@@ -253,8 +297,8 @@
       const val = keyInput.value.trim();
       if (!val) return;
       secretKey = val;
-      lockSection.style.display = 'none';
-      adminSection.style.display = 'flex';
+      document.body.classList.add('unlocked');
+      siteFrame.src = '../index.html';
       fetchCurrent();
     });
 
